@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, maximum-scale=1.5">
+  <title>C-BANK · 은행 경영 시뮬레이션</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #0b0f16;
+      font-family: 'Segoe UI', 'Pretendard', 'Noto Sans KR', system-ui, sans-serif;
+      color: #eef2f6;
+      min-height: 100vh;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      background-image: radial-gradient(circle at 20% 10%, rgba(45, 95, 130, 0.15) 0%, transparent 45%),
+                        radial-gradient(circle at 80% 80%, rgba(190, 150, 40, 0.08) 0%, transparent 50%);
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      background: #101826;
+      border: 1px solid #2c3540;
+      border-radius: 1.25rem;
+      padding: 0.9rem 1.8rem;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.5);
+      backdrop-filter: blur(4px);
+    }
+
+    .bank-logo {
+      font-size: 1.9rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      background: linear-gradient(135deg, #d4af37, #f5e7b3);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .stats {
+      display: flex;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .stat {
+      background: #1a212e;
+      padding: 0.5rem 1.1rem;
+      border-radius: 2rem;
+      text-align: center;
+      border: 1px solid #303b49;
+    }
+
+    .stat .label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      color: #8899aa;
+      letter-spacing: 0.5px;
+    }
+
+    .stat .value {
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+
+    .gold {
+      color: #ecc75b;
+    }
+
+    .turn-badge {
+      background: #1e4b6e;
+      padding: 0.4rem 1.2rem;
+      border-radius: 2rem;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.1fr;
+      gap: 1rem;
+    }
+
+    @media (max-width: 950px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: #111922;
+      border: 1px solid #2d3748;
+      border-radius: 1.1rem;
+      padding: 1rem 1.2rem;
+      backdrop-filter: blur(2px);
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 600;
+      color: #b9c7da;
+      border-bottom: 1px solid #222b38;
+      padding-bottom: 0.5rem;
+    }
+
+    .customer-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      max-height: 380px;
+      overflow-y: auto;
+    }
+
+    .customer-row {
+      background: #18202b;
+      border-radius: 0.8rem;
+      padding: 0.7rem 1rem;
+      border: 1px solid #2c3848;
+    }
+
+    .row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .badge {
+      font-size: 0.7rem;
+      padding: 0.2rem 0.7rem;
+      border-radius: 1rem;
+      font-weight: 600;
+    }
+
+    .badge.deposit {
+      background: #1d3b2c;
+      color: #5cdb8b;
+    }
+    .badge.loan {
+      background: #3d3520;
+      color: #f0c45a;
+    }
+    .badge.withdraw {
+      background: #4a2020;
+      color: #f28b82;
+    }
+
+    .credit-badge {
+      display: inline-block;
+      font-size: 0.7rem;
+      padding: 0.15rem 0.6rem;
+      border-radius: 1rem;
+      font-weight: 600;
+    }
+    .credit-high { background: #1d4430; color: #6ee7b7; }
+    .credit-mid { background: #4a3a1a; color: #fcd34d; }
+    .credit-low { background: #5c2a2a; color: #fca5a5; }
+
+    .btn-group {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+    }
+
+    .btn {
+      padding: 0.45rem 1rem;
+      border-radius: 2rem;
+      border: none;
+      font-weight: 600;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: 0.15s;
+      background: #2d3a4a;
+      color: #ddd;
+      border: 1px solid #404e60;
+    }
+
+    .btn:hover {
+      filter: brightness(1.15);
+      transform: translateY(-1px);
+    }
+
+    .btn.approve { background: #1e6b3e; color: white; border-color: #3c8c5a; }
+    .btn.reject { background: #822727; color: white; border-color: #a14343; }
+    .btn.primary { background: #1b4c6e; }
+    .btn.gold { background: #b38b2e; color: #0a0f14; font-weight: 700; }
+
+    .rate-row {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .rate-input {
+      background: #1c2533;
+      padding: 0.6rem 1rem;
+      border-radius: 0.7rem;
+      flex: 1;
+    }
+
+    .rate-input input {
+      background: #0b111a;
+      border: 1px solid #3d4958;
+      color: #f0f4f8;
+      padding: 0.3rem 0.5rem;
+      width: 75px;
+      border-radius: 0.4rem;
+      text-align: center;
+    }
+
+    /* 건전성 지표 스타일 */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.8rem;
+      margin: 0.5rem 0;
+    }
+
+    .metric-item {
+      background: #1c2533;
+      padding: 0.8rem;
+      border-radius: 0.8rem;
+      text-align: center;
+      border: 1px solid #2d3748;
+    }
+
+    .metric-label {
+      font-size: 0.7rem;
+      color: #8899aa;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .metric-value {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-top: 0.2rem;
+    }
+
+    .metric-value.good {
+      color: #5cdb8b;
+    }
+    .metric-value.warn {
+      color: #f0c45a;
+    }
+    .metric-value.bad {
+      color: #f28b82;
+    }
+
+    .loan-table {
+      width: 100%;
+      font-size: 0.8rem;
+      border-collapse: collapse;
+    }
+
+    .loan-table th {
+      text-align: left;
+      color: #99aabb;
+      padding: 0.4rem 0.2rem;
+      border-bottom: 1px solid #28303b;
+    }
+
+    .loan-table td {
+      padding: 0.4rem 0.2rem;
+      border-bottom: 1px solid #1d2733;
+    }
+
+    .status.normal { color: #5cdb8b; }
+    .status.late { color: #f7c35c; }
+    .status.bad { color: #f28b82; }
+
+    .log-box {
+      max-height: 130px;
+      overflow-y: auto;
+      font-size: 0.75rem;
+      color: #b0bec5;
+    }
+
+    .footer-actions {
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      margin-top: 0.2rem;
+      align-items: center;
+    }
+
+    .save-indicator {
+      font-size: 0.7rem;
+      color: #6c7a8a;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+<div class="header">
+  <div class="bank-logo">🏦 C-BANK</div>
+  <div class="stats">
+    <div class="stat"><span class="label">자본</span> <span class="value gold" id="capitalDisplay">₩100.0억</span></div>
+    <div class="stat"><span class="label">총예금</span> <span class="value" id="depositDisplay">₩0</span></div>
+    <div class="stat"><span class="label">대출잔액</span> <span class="value" id="loanDisplay">₩0</span></div>
+    <div class="stat"><span class="label">평판</span> <span class="value" id="repDisplay">50</span></div>
+  </div>
+  <div class="turn-badge" id="turnDisplay">📅 1월차</div>
+</div>
+
+<div class="main-grid">
+  <div class="card">
+    <div class="card-header">👥 고객 대기열 <span id="customerCount">0명</span></div>
+    <div class="customer-grid" id="customerContainer"></div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 1rem;">
+    <div class="card">
+      <div class="card-header">📊 금리 설정</div>
+      <div class="rate-row">
+        <div class="rate-input">💰 예금 금리 <input id="depositRateInput" type="number" value="2.0" step="0.1"> %</div>
+        <div class="rate-input">📋 대출 기준금리 <input id="loanRateInput" type="number" value="5.0" step="0.1"> %</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">📈 건전성 지표</div>
+      <div class="metrics-grid">
+        <div class="metric-item">
+          <div class="metric-label">BIS 비율</div>
+          <div class="metric-value" id="bisDisplay">--</div>
+        </div>
+        <div class="metric-item">
+          <div class="metric-label">예대율</div>
+          <div class="metric-value" id="ldrDisplay">--</div>
+        </div>
+        <div class="metric-item">
+          <div class="metric-label">유동성 비율</div>
+          <div class="metric-value" id="liqDisplay">--</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">📋 대출 포트폴리오</div>
+      <div style="max-height: 180px; overflow-y: auto;">
+        <table class="loan-table" id="loanTableBody"></table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">📝 로그</div>
+      <div class="log-box" id="logContainer"></div>
+    </div>
+  </div>
+</div>
+
+<div class="footer-actions">
+  <button class="btn gold" id="nextTurnBtn">⏭️ 다음 턴</button>
+  <button class="btn primary" id="autoProcessBtn">⚡ 자동 승인</button>
+  <span class="save-indicator" id="saveStatus">💾 저장 대기</span>
+</div>
+
+<script>
+  (function() {
+    // ---------- 게임 상태 ----------
+    const GameState = {
+      capital: 10_000_000_000,
+      deposits: [],
+      totalDeposits: 0,
+      loans: [],
+      reputation: 50,
+      turn: 1,
+      customers: [],
+      depositRate: 2.0,
+      loanRate: 5.0,
+      logs: [],
+      nextId: 1,
+      eventCooldown: 0,
+      badLoansCount: 0,
+      lastSave: null,
+    };
+
+    // ---------- 유틸 ----------
+    const formatKRW = (v) => {
+      if (Math.abs(v) >= 100_000_000) return '₩'+(v/100_000_000).toFixed(1)+'억';
+      if (Math.abs(v) >= 10_000) return '₩'+(v/10_000).toFixed(0)+'만';
+      return '₩'+v.toLocaleString('ko-KR');
+    };
+
+    const randomBetween = (a,b) => Math.floor(Math.random()*(b-a+1))+a;
+    const randomFloat = (a,b) => parseFloat((Math.random()*(b-a)+a).toFixed(1));
+
+    const names = ['김민재','이서연','박도윤','최하은','정지호','강수아','윤태양','장서준','임유진','한지후','송지아','오현우'];
+
+    // ---------- 로컬 스토리지 ----------
+    function saveToLocalStorage() {
+      try {
+        const data = {
+          capital: GameState.capital,
+          deposits: GameState.deposits,
+          totalDeposits: GameState.totalDeposits,
+          loans: GameState.loans,
+          reputation: GameState.reputation,
+          turn: GameState.turn,
+          depositRate: GameState.depositRate,
+          loanRate: GameState.loanRate,
+          logs: GameState.logs.slice(0, 50),
+          nextId: GameState.nextId,
+          eventCooldown: GameState.eventCooldown,
+          badLoansCount: GameState.badLoansCount,
+        };
+        localStorage.setItem('cbank_save', JSON.stringify(data));
+        GameState.lastSave = new Date();
+        document.getElementById('saveStatus').innerText = '💾 저장됨';
+      } catch (e) {
+        document.getElementById('saveStatus').innerText = '⚠️ 저장 실패';
+      }
+    }
+
+    function loadFromLocalStorage() {
+      const raw = localStorage.getItem('cbank_save');
+      if (!raw) return false;
+      try {
+        const data = JSON.parse(raw);
+        GameState.capital = data.capital ?? 10_000_000_000;
+        GameState.deposits = data.deposits || [];
+        GameState.totalDeposits = data.totalDeposits || 0;
+        GameState.loans = data.loans || [];
+        GameState.reputation = data.reputation ?? 50;
+        GameState.turn = data.turn || 1;
+        GameState.depositRate = data.depositRate || 2.0;
+        GameState.loanRate = data.loanRate || 5.0;
+        GameState.logs = data.logs || [];
+        GameState.nextId = data.nextId || 100;
+        GameState.eventCooldown = data.eventCooldown || 0;
+        GameState.badLoansCount = data.badLoansCount || 0;
+        GameState.customers = [];
+        document.getElementById('depositRateInput').value = GameState.depositRate;
+        document.getElementById('loanRateInput').value = GameState.loanRate;
+        addLog('📂 저장된 게임을 불러왔습니다.');
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    // ---------- 로그 ----------
+    function addLog(msg, type='normal') {
+      GameState.logs.unshift({ time: `[${GameState.turn}월]`, msg, type });
+      if (GameState.logs.length > 60) GameState.logs.length = 60;
+    }
+
+    // ---------- 건전성 지표 계산 ----------
+    function calculateMetrics() {
+      const totalLoanRemaining = GameState.loans.reduce((sum, loan) => sum + loan.remaining, 0);
+      
+      // BIS 비율 = (자기자본 / 위험가중자산) * 100
+      // 자기자본 ≈ 자본 + 총예금 - 총대출잔액
+      const equity = GameState.capital + GameState.totalDeposits - totalLoanRemaining;
+      const riskWeightedAssets = totalLoanRemaining * 0.5;
+      const bisRatio = riskWeightedAssets > 0 ? (equity / riskWeightedAssets) * 100 : 999;
+      
+      // 예대율 = (총대출잔액 / 총예금) * 100
+      const ldr = GameState.totalDeposits > 0 ? (totalLoanRemaining / GameState.totalDeposits) * 100 : 0;
+      
+      // 유동성 비율 = (유동자산 / 총예금) * 100 (유동자산 ≈ 자본)
+      const liquidityRatio = GameState.totalDeposits > 0 ? (GameState.capital / GameState.totalDeposits) * 100 : 999;
+      
+      return {
+        bis: bisRatio,
+        ldr: ldr,
+        liquidity: liquidityRatio,
+        equity: equity,
+        totalLoanRemaining: totalLoanRemaining
+      };
+    }
+
+    function getMetricClass(value, thresholds) {
+      if (value > thresholds.good) return 'good';
+      if (value > thresholds.warn) return 'warn';
+      return 'bad';
+    }
+
+    // ---------- 고객 생성 ----------
+    function generateCustomers() {
+      const count = randomBetween(2,5);
+      GameState.customers = [];
+      for (let i=0; i<count; i++) {
+        const name = names[Math.floor(Math.random()*names.length)];
+        const credit = randomBetween(400, 880);
+        const typeRand = Math.random();
+        if (typeRand < 0.5) {
+          GameState.customers.push({
+            id: GameState.nextId++,
+            name, type:'deposit', amount: randomBetween(5_000_000, 600_000_000), credit,
+          });
+        } else if (typeRand < 0.88) {
+          GameState.customers.push({
+            id: GameState.nextId++,
+            name, type:'loan', amount: randomBetween(8_000_000, 1_800_000_000), credit,
+            term: randomBetween(6,36),
+          });
+        } else {
+          if (GameState.deposits.length>0 && Math.random()<0.6) {
+            const dep = GameState.deposits[Math.floor(Math.random()*GameState.deposits.length)];
+            const wd = Math.floor(dep.amount * randomFloat(0.15,0.65));
+            if (wd>=100_000) {
+              GameState.customers.push({
+                id: GameState.nextId++, name: dep.name, type:'withdraw', amount: wd, depositRef: dep, credit:600,
+              });
+            }
+          } else {
+            GameState.customers.push({
+              id: GameState.nextId++, name, type:'deposit', amount: randomBetween(5_000_000,400_000_000), credit,
+            });
+          }
+        }
+      }
+    }
+
+    // ---------- 고객 처리 ----------
+    function approveCustomer(id) {
+      const idx = GameState.customers.findIndex(c=>c.id===id);
+      if (idx===-1) return;
+      const c = GameState.customers[idx];
+      if (c.type==='deposit') {
+        GameState.capital += c.amount;
+        GameState.deposits.push({ id:c.id, name:c.name, amount:c.amount, rate:GameState.depositRate });
+        GameState.totalDeposits += c.amount;
+        GameState.reputation = Math.min(100, GameState.reputation+1);
+        addLog(`${c.name} 예금 ${formatKRW(c.amount)}`);
+      } else if (c.type==='loan') {
+        let rate = GameState.loanRate;
+        if (c.credit<500) rate += randomFloat(3,7);
+        else if (c.credit<650) rate += randomFloat(1,3);
+        else if (c.credit>=800) rate = Math.max(1.2, rate-1.2);
+        if (GameState.capital < c.amount) {
+          addLog(`자본 부족으로 ${c.name} 대출 거절`, 'negative');
+          GameState.reputation = Math.max(0, GameState.reputation-2);
+          GameState.customers.splice(idx,1);
+          renderAll(); return;
+        }
+        GameState.capital -= c.amount;
+        GameState.loans.push({
+          id:c.id, name:c.name, amount:c.amount, remaining:c.amount,
+          rate, creditScore:c.credit, status:'normal', monthsLate:0, term:c.term, monthsPaid:0,
+        });
+        GameState.reputation = Math.min(100, GameState.reputation+2);
+        addLog(`${c.name} 대출 ${formatKRW(c.amount)} (금리${rate.toFixed(1)}%)`);
+      } else if (c.type==='withdraw') {
+        const dep = c.depositRef;
+        if (!dep || GameState.capital < c.amount) {
+          addLog(`인출 불가 (유동성 부족)`, 'negative');
+          GameState.reputation = Math.max(0, GameState.reputation-4);
+          GameState.customers.splice(idx,1);
+          renderAll(); return;
+        }
+        GameState.capital -= c.amount;
+        dep.amount -= c.amount;
+        GameState.totalDeposits -= c.amount;
+        if (dep.amount <= 1000) GameState.deposits = GameState.deposits.filter(d=>d.id!==dep.id);
+        addLog(`${c.name} 인출 ${formatKRW(c.amount)}`);
+      }
+      GameState.customers.splice(idx,1);
+      renderAll();
+      saveToLocalStorage();
+    }
+
+    function rejectCustomer(id) {
+      const idx = GameState.customers.findIndex(c=>c.id===id);
+      if (idx===-1) return;
+      GameState.reputation = Math.max(0, GameState.reputation-1);
+      addLog(`${GameState.customers[idx].name} 요청 거절`, 'negative');
+      GameState.customers.splice(idx,1);
+      renderAll();
+      saveToLocalStorage();
+    }
+
+    function autoProcessAll() {
+      [...GameState.customers].forEach(c=> {
+        if (c.type==='withdraw') approveCustomer(c.id);
+        else if (c.type==='deposit') approveCustomer(c.id);
+        else if (c.type==='loan') {
+          if (c.credit>=500 && c.amount <= GameState.capital*0.2) approveCustomer(c.id);
+          else rejectCustomer(c.id);
+        }
+      });
+    }
+
+    // ---------- 턴 진행 & 부실 회복 확률 ----------
+    function processTurnEnd() {
+      // 예금 이자
+      const monthlyDep = GameState.depositRate/100/12;
+      GameState.deposits.forEach(d=>{
+        const interest = Math.floor(d.amount*monthlyDep);
+        if (interest>0 && GameState.capital>=interest) {
+          GameState.capital -= interest;
+          d.amount += interest;
+          GameState.totalDeposits += interest;
+        }
+      });
+
+      // 대출 상환 + 부실 회복 로직
+      const toRemove = [];
+      GameState.loans.forEach(loan=>{
+        if (loan.status==='bad') {
+          // ★ 부실채권 → 정상 회복 확률 (매달 약 8% 확률로 정상 전환)
+          if (Math.random() < 0.08) {
+            loan.status = 'normal';
+            loan.monthsLate = 0;
+            addLog(`🔄 ${loan.name} 부실대출이 정상 상태로 회복되었습니다.`, 'positive');
+          } else if (Math.random() < 0.1) {
+            const recovery = Math.floor(loan.remaining * randomFloat(0.05,0.2));
+            GameState.capital += recovery;
+            loan.remaining -= recovery;
+            addLog(`${loan.name} 부실채권 일부 회수 ${formatKRW(recovery)}`, 'warning');
+          }
+          if (loan.remaining <= 5000) toRemove.push(loan);
+          return;
+        }
+        if (loan.status==='late') {
+          loan.monthsLate++;
+          if (loan.monthsLate>=4) {
+            loan.status='bad';
+            GameState.badLoansCount++;
+            addLog(`🚨 ${loan.name} 부실채권 전환`, 'negative');
+            return;
+          }
+        }
+        const monthlyRate = loan.rate/100/12;
+        const interestPart = Math.floor(loan.remaining*monthlyRate);
+        const repayProb = loan.creditScore>750?0.95:(loan.creditScore>550?0.85:0.65);
+        if (Math.random()<repayProb) {
+          const payment = Math.min(interestPart+Math.floor(loan.amount/(loan.term||12)), loan.remaining);
+          GameState.capital += payment;
+          loan.remaining -= payment;
+          loan.monthsPaid++;
+          if (loan.remaining<=5000) toRemove.push(loan);
+          if (loan.status==='late') { loan.status='normal'; loan.monthsLate=0; }
+        } else {
+          if (loan.status==='normal') { loan.status='late'; loan.monthsLate=1; }
+        }
+      });
+      GameState.loans = GameState.loans.filter(l=>!toRemove.includes(l));
+      GameState.capital -= 4_000_000;
+      saveToLocalStorage();
+    }
+
+    function nextTurn() {
+      processTurnEnd();
+      GameState.turn++;
+      GameState.eventCooldown = Math.max(0, GameState.eventCooldown-1);
+      generateCustomers();
+      if (GameState.eventCooldown===0 && Math.random()<0.3) triggerEvent();
+      addLog(`── ${GameState.turn}월차 시작 ──`);
+      renderAll();
+      saveToLocalStorage();
+    }
+
+    function triggerEvent() {
+      GameState.eventCooldown = randomBetween(3,6);
+      if (Math.random()<0.5) {
+        addLog('📈 경기 회복세 — 대출 상환 개선', 'positive');
+        GameState.reputation = Math.min(100, GameState.reputation+4);
+      } else {
+        addLog('📉 일시적 신용경색', 'warning');
+      }
+    }
+
+    // ---------- 렌더링 ----------
+    function renderAll() {
+      document.getElementById('capitalDisplay').innerText = formatKRW(GameState.capital);
+      document.getElementById('depositDisplay').innerText = formatKRW(GameState.totalDeposits);
+      document.getElementById('loanDisplay').innerText = formatKRW(GameState.loans.reduce((s,l)=>s+l.remaining,0));
+      document.getElementById('repDisplay').innerText = GameState.reputation;
+      document.getElementById('turnDisplay').innerText = `📅 ${GameState.turn}월차`;
+      document.getElementById('customerCount').innerText = GameState.customers.length+'명';
+
+      // 건전성 지표 업데이트
+      const metrics = calculateMetrics();
+      
+      const bisEl = document.getElementById('bisDisplay');
+      if (metrics.bis > 900) {
+        bisEl.innerText = '∞';
+        bisEl.className = 'metric-value good';
+      } else {
+        bisEl.innerText = metrics.bis.toFixed(1) + '%';
+        bisEl.className = 'metric-value ' + getMetricClass(metrics.bis, { good: 10, warn: 6 });
+      }
+      
+      const ldrEl = document.getElementById('ldrDisplay');
+      ldrEl.innerText = metrics.ldr.toFixed(1) + '%';
+      ldrEl.className = 'metric-value ' + getMetricClass(metrics.ldr, { good: 80, warn: 100 });
+      
+      const liqEl = document.getElementById('liqDisplay');
+      if (metrics.liquidity > 900) {
+        liqEl.innerText = '∞';
+        liqEl.className = 'metric-value good';
+      } else {
+        liqEl.innerText = metrics.liquidity.toFixed(1) + '%';
+        liqEl.className = 'metric-value ' + getMetricClass(metrics.liquidity, { good: 20, warn: 10 });
+      }
+
+      const custContainer = document.getElementById('customerContainer');
+      if (GameState.customers.length===0) {
+        custContainer.innerHTML = '<div class="customer-row">✅ 대기 고객 없음</div>';
+      } else {
+        custContainer.innerHTML = GameState.customers.map(c=>{
+          let typeBadge='';
+          if (c.type==='deposit') typeBadge='<span class="badge deposit">예금</span>';
+          else if (c.type==='loan') typeBadge='<span class="badge loan">대출</span>';
+          else typeBadge='<span class="badge withdraw">인출</span>';
+          let creditClass = c.credit>=700?'credit-high':(c.credit>=500?'credit-mid':'credit-low');
+          return `<div class="customer-row">
+            <div class="row-top"><strong>${c.name}</strong> ${typeBadge} <span class="credit-badge ${creditClass}">${c.credit}점</span></div>
+            <div>${formatKRW(c.amount)} ${c.type==='loan'?c.term+'개월':''}</div>
+            <div class="btn-group">
+              <button class="btn approve" onclick="window._approve(${c.id})">승인</button>
+              <button class="btn reject" onclick="window._reject(${c.id})">거절</button>
+            </div>
+          </div>`;
+        }).join('');
+      }
+
+      const loanTable = document.getElementById('loanTableBody');
+      if (GameState.loans.length===0) {
+        loanTable.innerHTML = '<tr><td colspan="5">대출 없음</td></tr>';
+      } else {
+        loanTable.innerHTML = GameState.loans.map(l=>{
+          let statusClass = l.status==='normal'?'status normal':(l.status==='late'?'status late':'status bad');
+          return `<tr><td>${l.name}</td><td>${formatKRW(l.remaining)}</td><td>${l.rate.toFixed(1)}%</td>
+          <td class="${statusClass}">${l.status==='normal'?'정상':(l.status==='late'?'연체':'부실')}</td><td>${l.monthsPaid}/${l.term}월</td></tr>`;
+        }).join('');
+      }
+
+      document.getElementById('logContainer').innerHTML = GameState.logs.slice(0,12).map(l=>`<div>${l.time} ${l.msg}</div>`).join('');
+    }
+
+    window._approve = approveCustomer;
+    window._reject = rejectCustomer;
+
+    document.getElementById('nextTurnBtn').addEventListener('click', nextTurn);
+    document.getElementById('autoProcessBtn').addEventListener('click', ()=>{ autoProcessAll(); saveToLocalStorage(); });
+    document.getElementById('depositRateInput').addEventListener('input', (e)=>{ GameState.depositRate = parseFloat(e.target.value)||2.0; saveToLocalStorage(); });
+    document.getElementById('loanRateInput').addEventListener('input', (e)=>{ GameState.loanRate = parseFloat(e.target.value)||5.0; saveToLocalStorage(); });
+
+    // 초기화
+    if (!loadFromLocalStorage()) {
+      generateCustomers();
+      addLog('🏦 C-BANK 신규 개점');
+    }
+    renderAll();
+    saveToLocalStorage();
+  })();
+</script>
+</body>
+</html>
